@@ -1,0 +1,215 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = "postgresql://neondb_owner:npg_k75rKOwAIGyH@ep-rough-resonance-aksafavu-pooler.c-3.us-west-2.aws.neon.tech/campusevent?sslmode=require&channel_binding=require"
+}
+
+enum Role {
+  student
+  college_admin
+  super_admin
+}
+
+enum RegistrationStatus {
+  pending
+  approved
+  rejected
+  CANCELLED
+}
+
+enum EventScope {
+  GLOBAL
+  COLLEGE
+}
+
+model College {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+
+  users  User[]
+  events Event[]
+}
+
+model User {
+  id       String @id @default(uuid())
+  name     String
+  email    String @unique
+  password String
+  role     Role   @default(student)
+
+  // college mapping
+  collegeId   String?
+  collegeName String? // for "Other" option
+
+  createdAt DateTime @default(now())
+
+  // relations
+  college       College?       @relation(fields: [collegeId], references: [id])
+  registrations Registration[]
+  feedbacks     Feedback[]
+  comments      Comment[]
+  adminLogs     AdminLog[]
+  Event         Event[]
+
+  createdTeams  Team[]         @relation("TeamCreator")
+  teamMembers   TeamMember[]
+  invitesSent   Invitation[]   @relation("InvitesSent")
+
+  @@index([email])
+  @@index([collegeId])
+}
+
+model Event {
+  id          String     @id @default(uuid())
+  collegeId   String
+  title       String
+  description String
+  category    String
+  location    String
+  scope       EventScope @default(COLLEGE)
+  startDate   DateTime
+  endDate     DateTime
+  createdAt   DateTime   @default(now())
+
+  maxSeats    Int        @default(100)
+  isPaid      Boolean    @default(false)
+  ticketPrice Float      @default(0)
+  isTeamEvent Boolean    @default(false)
+  maxTeamSize Int        @default(1)
+
+  createdBy String
+
+  college       College        @relation(fields: [collegeId], references: [id])
+  registrations Registration[]
+  feedbacks     Feedback[]
+  comments      Comment[]
+  creator       User           @relation(fields: [createdBy], references: [id])
+  teams         Team[]
+  invitations   Invitation[]
+
+  @@index([collegeId])
+  @@index([category])
+  @@index([scope])
+  @@index([createdBy])
+}
+
+model Registration {
+  id        String             @id @default(uuid())
+  eventId   String
+  userId    String
+  status    RegistrationStatus @default(pending)
+  timestamp DateTime           @default(now())
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id])
+
+  @@unique([eventId, userId])
+  @@index([eventId])
+  @@index([userId])
+}
+
+model Feedback {
+  id        String   @id @default(uuid())
+  eventId   String
+  userId    String
+  rating    Int
+  comments  String?
+  timestamp DateTime @default(now())
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id])
+
+  @@index([eventId])
+  @@index([userId])
+}
+
+model AdminLog {
+  id        String   @id @default(uuid())
+  action    String
+  userId    String
+  timestamp DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
+
+model Team {
+  id        String   @id @default(uuid())
+  eventId   String
+  createdBy String
+  createdAt DateTime @default(now())
+
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  creator   User     @relation("TeamCreator", fields: [createdBy], references: [id])
+
+  members       TeamMember[]
+  invitations   Invitation[]
+
+  @@index([eventId])
+  @@index([createdBy])
+}
+
+model TeamMember {
+  id      String @id @default(uuid())
+  teamId  String
+  userId  String
+  role    String @default("MEMBER") // CREATOR, MEMBER
+
+  team    Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user    User   @relation(fields: [userId], references: [id])
+
+  @@unique([teamId, userId])
+}
+
+enum InvitationStatus {
+  pending
+  accepted
+  declined
+  payment_pending
+  payment_completed
+  awaiting_admin_approval
+}
+
+model Invitation {
+  id           String           @id @default(uuid())
+  inviterId    String
+  inviteeEmail String
+  teamId       String
+  eventId      String
+  status       InvitationStatus @default(pending)
+  paymentStatus String          @default("unpaid")
+  seatReserved  Boolean         @default(false)
+  createdAt    DateTime         @default(now())
+
+  inviter      User     @relation("InvitesSent", fields: [inviterId], references: [id])
+  team         Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  event        Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([inviteeEmail])
+  @@index([teamId])
+  @@index([eventId])
+}
+
+model Comment {
+  id        String   @id @default(uuid())
+  eventId   String
+  userId    String
+  content   String
+  parentId  String?
+  timestamp DateTime @default(now())
+
+  event   Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  parent  Comment? @relation("CommentReplies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies Comment[] @relation("CommentReplies")
+
+  @@index([eventId])
+  @@index([userId])
+  @@index([parentId])
+}
