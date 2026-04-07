@@ -1,0 +1,97 @@
+<div
+  class="min-h-screen"
+  style="
+    background: linear-gradient(
+      160deg,
+      #2F4454 0%,
+      #1C3334 100%
+    );
+  "
+>
+  <!-- Desktop Sidebar -->
+  <aside
+    class="fixed inset-y-0 left-0 z-40 hidden w-64 lg:block backdrop-blur-lg"
+    style="
+      background: linear-gradient(
+        180deg,
+        rgba(47, 68, 84, 0.95),
+        rgba(28, 51, 52, 0.95)
+      );
+      border-right: 1px solid rgba(218, 123, 147, 0.25);
+    "
+  >
+    <div
+      class="flex h-16 items-center px-6 text-lg font-bold tracking-wide"
+      style="color: #DA7B93"
+    >
+      CampusHub
+    </div>
+
+    <nav class="px-4 space-y-2">
+      <a
+        routerLink="/events"
+        class="block rounded-xl px-4 py-3 text-sm font-medium transition-all"
+        style="
+          color: #DA7B93;
+          background: linear-gradient(
+            135deg,
+            rgba(55, 110, 111, 0.6),
+            rgba(46, 21, 27, 0.6)
+          );
+        "
+        onmouseover="this.style.transform='translateX(4px)'"
+        onmouseout="this.style.transform='translateX(0)'"
+      >
+        Events
+      </a>
+    </nav>
+  </aside>
+
+  <!-- Main Area -->
+  <div class="lg:pl-64">
+    <!-- Top Navbar -->
+    <app-navbar></app-navbar>
+
+    <!-- Page Content -->
+    <main
+      class="px-4 py-6 sm:px-6 lg:px-8"
+      style="color: #1C3334"
+    >
+      <div
+        class="rounded-2xl p-6 shadow-lg backdrop-blur-md"
+        style="
+          background: linear-gradient(
+            145deg,
+            rgba(218, 123, 147, 0.15),
+            rgba(55, 110, 111, 0.15)
+          );
+        "
+      >
+        <router-outlet></router-outlet>
+      </div>
+    </main>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <div
+    class="fixed bottom-0 left-0 right-0 z-40 lg:hidden backdrop-blur-lg"
+    style="
+      background: linear-gradient(
+        135deg,
+        #2E151B,
+        #2F4454
+      );
+      border-top: 1px solid rgba(218, 123, 147, 0.3);
+    "
+  >
+    <div class="grid grid-cols-3 text-sm">
+      <a
+        routerLink="/events"
+        class="flex flex-col items-center py-3 transition-all"
+        style="color: #DA7B93"
+      >
+        <span>Events</span>
+      </a>
+    </div>
+  </div>
+</div>
